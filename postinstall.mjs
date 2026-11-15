@@ -25,77 +25,32 @@ function loadExtraCa() {
 }
 
 // Build an http.Agent or https.Agent (matching the target URL's protocol) that
-// tunnels through an HTTP proxy (CONNECT), or returns undefined when no proxy
-// is needed, using only Node built-ins.
+// uses the proxy support built in to Node.js (the "proxyEnv" Agent option), or
+// returns undefined when no proxy is configured.
 function buildProxyAgent(targetUrl) {
-  const parsedTarget = new nodeUrl.URL(targetUrl);
-  const isHttps = parsedTarget.protocol === "https:";
+  const isHttps = new nodeUrl.URL(targetUrl).protocol === "https:";
 
-  // Honour the same env vars that proxy-agent / curl use. Prefer the variable
-  // matching the target protocol, but fall back to the other one.
-  const proxyEnv = isHttps ? pEnv("HTTPS_PROXY") || pEnv("https_proxy") ||
+  // Honour the usual proxy env vars (also found via npm config). Prefer the
+  // variable matching the target protocol, but fall back to the other one.
+  const proxy = isHttps ? pEnv("HTTPS_PROXY") || pEnv("https_proxy") ||
       pEnv("HTTP_PROXY") || pEnv("http_proxy")
     : pEnv("HTTP_PROXY") || pEnv("http_proxy") ||
       pEnv("HTTPS_PROXY") || pEnv("https_proxy");
 
-  if (!proxyEnv) {
+  if (!proxy) {
     return undefined;
   }
 
-  // Check NO_PROXY / no_proxy
-  const noProxy = pEnv("NO_PROXY") || pEnv("no_proxy") || "";
-  const targetHost = parsedTarget.hostname;
-  if (noProxy.split(",").some(h => {
-    h = h.trim();
-    return h && (targetHost === h || targetHost.endsWith("." + h));
-  })) {
-    return undefined;
+  // Node applies NO_PROXY matching itself.
+  const proxyEnv = { [isHttps ? "HTTPS_PROXY" : "HTTP_PROXY"]: proxy };
+  const noProxy = pEnv("NO_PROXY") || pEnv("no_proxy");
+  if (noProxy) {
+    proxyEnv.NO_PROXY = noProxy;
   }
 
-  const parsedProxy = new nodeUrl.URL(proxyEnv);
-  const proxyHost = parsedProxy.hostname;
-  const proxyPort = parseInt(parsedProxy.port, 10) || 8080;
-
-  // Return an Agent whose createConnection opens a CONNECT tunnel. For https
-  // targets the tunnel is then wrapped in TLS; for http targets the raw tunnel
-  // socket is used directly.
-  const defaultPort = isHttps ? 443 : 80;
   const AgentClass = isHttps ? https.Agent : http.Agent;
   const ca = isHttps ? loadExtraCa() : undefined;
-  const agent = new AgentClass({ keepAlive: false });
-  // createConnection must be set on the instance; Agent ignores it as a
-  // constructor option.
-  agent.createConnection = (opts, cb) => {
-    const authority = `${opts.host}:${opts.port || defaultPort}`;
-    const req = http.request({
-      host: proxyHost,
-      port: proxyPort,
-      method: "CONNECT",
-      path: authority,
-      headers: { Host: authority },
-    });
-    req.on("connect", (res, socket) => {
-      if (res.statusCode < 200 || res.statusCode > 299) {
-        socket.destroy();
-        cb(new Error("Proxy CONNECT failed. HTTP Status Code: " + res.statusCode));
-        return;
-      }
-      if (isHttps) {
-        const tlsSocket = tls.connect({
-          socket,
-          servername: opts.servername || opts.host,
-          ...(ca ? { ca } : {}),
-        });
-        tlsSocket.once("secureConnect", () => cb(null, tlsSocket));
-        tlsSocket.once("error", cb);
-      } else {
-        cb(null, socket);
-      }
-    });
-    req.on("error", cb);
-    req.end();
-  };
-  return agent;
+  return new AgentClass({ keepAlive: false, proxyEnv, ...(ca ? { ca } : {}) });
 }
 
 // How to get to the MQ Redistributable Client package
@@ -435,6 +390,9 @@ if (url.startsWith("https"))
 // The 'request' package would simplify this code, but it introduces too many
 // prereqs for just an installation step.
 try {
+
+  const envProgress="MQIJS_PROGRESS";
+
   // The downloaded file goes into the current directory (node_modules/ibmmq)
   const fd = fs.openSync(file, "w");
   const agent = buildProxyAgent(url);
@@ -455,12 +413,40 @@ try {
       printError(error);
     }
 
+    // Network chunks are small, so collect them and write to disk in larger blocks.
+    const writeSize = 1024 * 1024;
+    let pending = [];
+    let pendingLen = 0;
+    const flush = () => {
+      if (pendingLen > 0) {
+        if (process.env[envProgress]) {
+          process.stdout.write(".");
+        }
+        fs.writeSync(fd, Buffer.concat(pending, pendingLen));
+        pending = [];
+        pendingLen = 0;
+      }
+    };
+
     res.on("data", (chunk) => {
-      fs.appendFileSync(fd,chunk);
+      pending.push(chunk);
+      pendingLen += chunk.length;
+      if (pendingLen >= writeSize) {
+        try {
+          flush();
+        } catch (err) {
+          res.destroy();
+          printError(err);
+        }
+      }
     });
     res.on("end", () => {
       try {
+        flush();
         fs.closeSync(fd);
+        if (process.env[envProgress]) {  
+          process.stdout.write("\n");
+        }
         const fullNewBaseDir=path.resolve(newBaseDir);
         console.log("Unpacking libraries into "+ fullNewBaseDir + "...");
         child_process.execSync(unpackCommand);
@@ -477,6 +463,7 @@ try {
           // removeUnneeded();
         }
       } catch (err) {
+        process.stdout.write("\n");
         printError(err);
       }
     });

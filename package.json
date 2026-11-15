@@ -4,7 +4,7 @@
   "description": "Bindings to call IBM MQ API",
   "main": "./lib/mqi.js",
   "scripts": {
-    "prebuild": "prebuildify --napi --target 20.19.5 ",
+    "prebuild": "prebuildify --napi --target 22.23.4 ",
     "install": "node-gyp-build",
     "postinstall": "node postinstall.mjs",
     "test": "node tests/builtOK.js UNKNOWNQMGR",
@@ -29,6 +29,6 @@
     "prebuildify": "^6.0.1"
   },
   "engines": {
-    "node": ">=20.19"
+    "node": ">=22.23.4"
   }
 }
