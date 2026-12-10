@@ -27,8 +27,8 @@ build/
 samples/typescript/*.js
 
 samples/mykey.*
-9*Redist*tar.gz
-9*MacX64*tar.gz
+*Redist*tar.gz
+*MacX64*tar.gz
  
 ibmmq*tar.gz
 
