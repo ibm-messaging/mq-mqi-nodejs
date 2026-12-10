@@ -5,10 +5,10 @@
   "main": "amqsput.ts",
   "license": "Apache-2.0",
   "dependencies": {
-    "ibmmq": ">=2.1.10"
+    "ibmmq": ">=2.1.11"
   },
   "devDependencies": {
-    "@types/node": "^26.6.5",
+    "@types/node": "^26.6.11",
     "typescript": "^5.4.5"
   },
    "allowScripts": {

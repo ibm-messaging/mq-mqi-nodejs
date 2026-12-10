@@ -101,7 +101,7 @@ extern std::map<std::string, void *> mqiFnMap;
 #define _MQDLTMH CALLMQI("MQDLTMH",MQHCONN,PMQHMSG,PMQDMHO,PMQLONG,PMQLONG)
 #define _MQINQMP CALLMQI("MQINQMP",MQHCONN,MQHMSG,PMQIMPO,PMQCHARV,PMQPD,PMQLONG,MQLONG,PMQVOID,PMQLONG,PMQLONG,PMQLONG)
 #define _MQSETMP CALLMQI("MQSETMP",MQHCONN,MQHMSG,PMQSMPO,PMQCHARV,PMQPD,MQLONG,MQLONG,PMQVOID,PMQLONG,PMQLONG)
-#define _MQDLTMP CALLMQI("MQDLTMP",MQHCONN,PMQHMSG,PMQDMPO,PMQLONG,PMQLONG)
+#define _MQDLTMP CALLMQI("MQDLTMP",MQHCONN,MQHMSG,PMQDMPO,PMQCHARV,PMQLONG,PMQLONG)
 
 
 #define _MQCTL   CALLMQI("MQCTL", MQHCONN, MQLONG, PMQCTLO, PMQLONG, PMQLONG)
@@ -145,10 +145,13 @@ void cleanupCSP(PMQCSP);
 void cleanupCD(PMQCD);
 void cleanupSCO(PMQSCO);
 void cleanupBNO(PMQBNO);
+void cleanupOD(PMQOD);
+void cleanupSD(PMQSD);
 
 bool cleanupObjectContext(MQHCONN, MQHOBJ, PMQLONG, PMQLONG,bool); // For async consumers
 void cleanupConnectionContext(MQHCONN);
 void resumeConnectionContext(MQHCONN);
+void drainPendingFree();
 
 /* Field manipulation functions */
 void setMQIString(Napi::Env env, char *out, Napi::Object in, const char *field, size_t len);

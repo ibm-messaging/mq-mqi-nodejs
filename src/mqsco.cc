@@ -82,8 +82,14 @@ void copySCOfromC(Env env, Object jssco, PMQSCO pmqsco) {
 
 void cleanupSCO(PMQSCO pmqsco) {
   if (pmqsco) {
-    mqnFreeString(pmqsco->KeyRepoPasswordPtr);
-    mqnFreeString(pmqsco->HTTPSKeyStorePtr);
+    if (pmqsco->KeyRepoPasswordPtr) {
+      mqnFreeString(pmqsco->KeyRepoPasswordPtr);
+      pmqsco->KeyRepoPasswordPtr = NULL;
+    }
+    if (pmqsco->HTTPSKeyStorePtr) {
+      mqnFreeString(pmqsco->HTTPSKeyStorePtr);
+      pmqsco->HTTPSKeyStorePtr = NULL;
+    }
   }
   return;
 }

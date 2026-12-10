@@ -85,9 +85,21 @@ void copyCSPtoC(Env env, Object jscsp, PMQCSP pmqcsp) {
 
 void cleanupCSP(PMQCSP pCsp) {
     if (pCsp) {
-      mqnFreeString(pCsp->CSPUserIdPtr);
-      mqnFreeString(pCsp->CSPPasswordPtr);
-      mqnFreeString(pCsp->InitialKeyPtr);
-      mqnFreeString(pCsp->TokenPtr);
+      if (pCsp->CSPUserIdPtr) {
+        mqnFreeString(pCsp->CSPUserIdPtr);
+        pCsp->CSPUserIdPtr = NULL;
+      }
+      if (pCsp->CSPPasswordPtr) {
+        mqnFreeString(pCsp->CSPPasswordPtr);
+        pCsp->CSPPasswordPtr = NULL;
+      }
+      if (pCsp->InitialKeyPtr) {
+        mqnFreeString(pCsp->InitialKeyPtr);
+        pCsp->InitialKeyPtr = NULL;
+      }
+      if (pCsp->TokenPtr) {
+        mqnFreeString(pCsp->TokenPtr);
+        pCsp->TokenPtr = NULL;
+      }
     }
 }

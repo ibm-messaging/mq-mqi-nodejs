@@ -32,7 +32,10 @@ public:
     debugf(LOG_OBJECT, "In OPEN constructor. Number of parameters = %d \n", (int)info.Length());
   }
 
-  ~OpenWorker() { debugf(LOG_OBJECT, "In OPEN destructor\n"); }
+  ~OpenWorker() {
+    debugf(LOG_OBJECT, "In OPEN destructor\n");
+    cleanupOD(pmqod);
+  }
 
   void Execute() {
     Sus(hConn);
@@ -152,6 +155,8 @@ public:
     result.Set("jsRc", Number::New(Env(), RC));
     result.Set("jsHObj", Number::New(Env(), hObj));
 
+    drainPendingFree();
+
     // dumpObject(Env(), "Close Result", result);
     Callback().Call({result});
   }
@@ -202,6 +207,7 @@ Object CLOSE(const CallbackInfo &info) {
     cleanupObjectContext(w->hConn, w->hObj, &cuCC, &cuRC, false);
     _MQCLOSE(w->hConn, &w->hObj, w->Options, &w->CC, &w->RC);
     resumeConnectionContext(w->hConn);
+    drainPendingFree();
 
     result.Set("jsCc", Number::New(env, w->CC));
     result.Set("jsRc", Number::New(env, w->RC));

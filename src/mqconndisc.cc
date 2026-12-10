@@ -36,6 +36,7 @@ static void cleanupCNO(PMQCNO pCno) {
 
     if (pCno->CCDTUrlPtr) {
       mqnFreeString(pCno->CCDTUrlPtr);
+      pCno->CCDTUrlPtr = NULL;
     }
   }
 }
@@ -46,7 +47,10 @@ public:
     debugf(LOG_OBJECT, "In CONNX constructor. Number of parameters = %d \n", (int)info.Length());
   }
 
-  ~ConnxWorker() { debugf(LOG_OBJECT, "In CONNX destructor\n"); }
+  ~ConnxWorker() {
+    debugf(LOG_OBJECT, "In CONNX destructor\n");
+    cleanupCNO(pCno);
+  }
 
   void Execute() {
     debugf(LOG_TRACE, "About to call MQCONNX\n");
@@ -268,6 +272,8 @@ public:
     result.Set("jsRc", Number::New(Env(), RC));
     result.Set("jsHConn", Number::New(Env(), hConn));
 
+    drainPendingFree();
+
     Callback().Call({result});
   }
 
@@ -311,6 +317,7 @@ Object DISC(const CallbackInfo &info) {
     if (w->CC == MQCC_OK) {
       cleanupConnectionContext(savedHConn);
     }
+    drainPendingFree();
     result.Set("jsCc", Number::New(env, w->CC));
     result.Set("jsRc", Number::New(env, w->RC));
     result.Set("jsHConn", Number::New(env, w->hConn));

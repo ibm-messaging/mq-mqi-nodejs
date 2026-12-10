@@ -1,6 +1,11 @@
 # Changelog
 Newest updates are at the top of this file.
 
+08 Dec 2026: v2.1.11
+* Move to node 22 as base level
+* Pick up latest node-gyp
+* Fix some leaks on error paths, including #210
+
 ## 20 Oct 2026: v2.1.10
 * Update for MQ 10.0.1
 * Various code hygiene cleanups

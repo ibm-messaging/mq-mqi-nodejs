@@ -85,6 +85,8 @@ All of the parameters in the MQCD are input only.
 void copyCDfromC(Env env, Object jscd, PMQCD pmqcd) { return; };
 
 void cleanupCD(PMQCD pmqcd) {
-  if (pmqcd)
+  if (pmqcd && pmqcd->SSLPeerNamePtr) {
     mqnFree(pmqcd->SSLPeerNamePtr);
+    pmqcd->SSLPeerNamePtr = NULL;
+  }
 }

@@ -357,8 +357,9 @@ String getMQICharV(Env env, PMQCHARV v, bool free) {
   }
 
   /* Get rid of the string that would have been strdup'ed earlier */
-  if (free && v->VSPtr) {
+  if (free && v && v->VSPtr) {
     mqnFree(v->VSPtr);
+    v->VSPtr = NULL;
   }
   return str;
 }

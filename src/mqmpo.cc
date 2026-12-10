@@ -47,6 +47,7 @@ Object SETMP(const CallbackInfo &info) {
 
   void *valuePtr = NULL;
   int32_t valueInt;
+  int64_t valueInt64;
   int len;
 
   if (info.Length() < 1 || info.Length() > IDX_LAST) {
@@ -72,7 +73,7 @@ Object SETMP(const CallbackInfo &info) {
 
   // TODO: Handle all the possible MQTYPE values including FLOAT and
   //       different sized ints
- 
+
   if (info[IDX_SETMP_VALUE].IsString()) {
     valuePtr = mqnStrdup(env,info[IDX_SETMP_VALUE].As<String>().Utf8Value().c_str());
     len = strlen((char *)valuePtr);
@@ -82,6 +83,18 @@ Object SETMP(const CallbackInfo &info) {
     valuePtr = (void *)&valueInt;
     len = sizeof(valueInt);
     type = MQTYPE_INT32;
+  } else if (info[IDX_SETMP_VALUE].IsBigInt()) {
+    bool lossless = false;
+    valueInt64 = info[IDX_SETMP_VALUE].As<BigInt>().Int64Value(&lossless);
+    if (lossless) {
+      valuePtr = (void *)&valueInt64;
+      len = sizeof(valueInt64);
+      type = MQTYPE_INT64;
+    } else {
+      // Value does not fit in a signed 64-bit integer
+      CC = MQCC_FAILED;
+      RC = MQRC_PROP_NUMBER_FORMAT_ERROR;
+    }
   } else if (info[IDX_SETMP_VALUE].IsBoolean()) {
     valueInt = info[IDX_SETMP_VALUE].As<Boolean>().Value() ? 1 : 0;
     valuePtr = (void *)&valueInt;
@@ -127,21 +140,26 @@ Object DLTMP(const CallbackInfo &info) {
   MQDMPO dmpo = {MQDMPO_DEFAULT};
   MQHMSG hMsg;
   Object jsDmpo;
-  MQLONG CC;
-  MQLONG RC;
-  String propertyName;
+  MQLONG CC = MQCC_OK;
+  MQLONG RC = MQRC_NONE;
+  MQCHARV name = {MQCHARV_DEFAULT};
   bool b;
 
-  if (info.Length() < 1 || info.Length() > IDX_LAST) {
+  if (info.Length() < IDX_LAST) {
     throwTE(env, VERB, "Wrong number of arguments");
   }
 
   hConn = info[IDX_DLTMP_HCONN].As<Number>().Int32Value();
   jsDmpo = info[IDX_DLTMP_DMPO].As<Object>();
-  dmpo.Options = jsDmpo.Get("Options").As<Number>().Int32Value(); // Only item to copy over
+  dmpo.Options = getMQLong(jsDmpo, "Options"); // Only item to copy over
   hMsg = info[IDX_DLTMP_HMSG].As<BigInt>().Int64Value(&b);
 
-  _MQDLTMP(hConn, &hMsg, &dmpo, &CC, &RC);
+  name.VSPtr = mqnStrdup(env, info[IDX_DLTMP_NAME].As<String>().Utf8Value().c_str());
+  name.VSLength = strlen((char *)name.VSPtr);
+
+  _MQDLTMP(hConn, hMsg, &dmpo, &name, &CC, &RC);
+
+  mqnFree(name.VSPtr);
 
   Object result = Object::New(env);
   result.Set("jsCc", Number::New(env, CC));
@@ -160,12 +178,12 @@ Object INQMP(const CallbackInfo &info) {
   MQIMPO impo = {MQIMPO_DEFAULT};
   MQPD pd = {MQPD_DEFAULT};
   MQHMSG hMsg;
-  MQCHARV name;
-  MQLONG type;
+  MQCHARV name = {MQCHARV_DEFAULT};
+  MQLONG type = MQTYPE_AS_SET;
 
-  PMQVOID buf;
-  MQLONG buflen;
-  MQLONG datalen;
+  PMQVOID buf = NULL;
+  MQLONG buflen = 0;
+  MQLONG datalen = 0;
 
   Object jsimpo;
   Object jspd;
@@ -190,7 +208,7 @@ Object INQMP(const CallbackInfo &info) {
   impo.ReturnedName.VSPtr = (char *) mqnAlloc(env,1024);
   impo.ReturnedName.VSBufSize = 1024;
   impo.ReturnedName.VSCCSID = MQCCSI_APPL;
-  
+
   jspd = info[IDX_INQMP_PD].As<Object>();
   pd.Options = getMQLong(jspd,"Options");
   pd.CopyOptions = getMQLong(jspd,"CopyOptions");
@@ -211,11 +229,13 @@ Object INQMP(const CallbackInfo &info) {
   result.Set("jsRc", Number::New(env, RC));
 
   if (CC == MQCC_OK) {
-    result.Set("Type", Number::New(env, type)); 
+    result.Set("Type", Number::New(env, type));
     result.Set("PropsLen", Number::New(env,datalen));
 
     jsimpo.Set("ReturnedName", getMQICharV(env,&impo.ReturnedName,true));
 
+  } else {
+    mqnFree(impo.ReturnedName.VSPtr);
   }
 
   /* Free any spaces that we malloced during this call */

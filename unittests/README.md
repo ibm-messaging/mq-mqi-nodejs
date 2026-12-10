@@ -10,6 +10,7 @@ to a local queue manager **QM1** and also exercise client and TLS connections.
 |------|----------|
 | `common.js` | Shared configuration constants and MQ promise helpers (required by all test files) |
 | `tc_basic.js` | TC1–TC5 — local-bindings connectivity and messaging |
+| `tc_properties.js` | Message properties (SetMp, InqMp, DltMp) success and error paths |
 | `tc_client.js` | TC6a–TC6c — client-mode connections (MQCNO_CLIENT_BINDING + MQCD + MQCSP) |
 | `tc_tls.js` | TC7a–TC7c — TLS client connections (MQCD.SSLCipherSpec + MQSCO.KeyRepository) |
 
@@ -18,7 +19,7 @@ to a local queue manager **QM1** and also exercise client and TLS connections.
 Run all test files together:
 
 ```sh
-node --test unittests/tc_basic.js unittests/tc_client.js unittests/tc_tls.js
+node --test unittests/tc_basic.js unittests/tc_properties.js unittests/tc_client.js unittests/tc_tls.js
 ```
 
 Or use a glob (Node.js ≥ 21 supports glob patterns natively):
@@ -31,6 +32,7 @@ Run a single file in isolation:
 
 ```sh
 node --test unittests/tc_basic.js
+node --test unittests/tc_properties.js
 node --test unittests/tc_client.js
 node --test unittests/tc_tls.js
 ```

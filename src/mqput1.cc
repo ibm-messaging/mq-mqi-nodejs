@@ -32,7 +32,10 @@ public:
     debugf(LOG_OBJECT, "In PUT1 constructor. Number of parameters = %d \n", (int)info.Length());
   }
 
-  ~Put1Worker() { debugf(LOG_OBJECT, "In PUT1 destructor\n"); }
+  ~Put1Worker() {
+    debugf(LOG_OBJECT, "In PUT1 destructor\n");
+    cleanupOD(pmqod);
+  }
 
   void Execute() {
     Sus(hConn);

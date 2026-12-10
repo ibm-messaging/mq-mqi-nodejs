@@ -41,7 +41,10 @@
       'cflags':     [ '-g' ],
 
       'msvs_settings': {
-        'VCCLCompilerTool': { 'ExceptionHandling': 1 },
+        'VCCLCompilerTool': { 
+                         'ExceptionHandling': 1,
+                         'MultiProcessorCompilation': 'true'
+                       },
       },
       'conditions': [
          ['OS=="linux"',  {

@@ -33,7 +33,10 @@ public:
     debugf(LOG_OBJECT, "In SUB constructor. Number of parameters = %d \n", (int)info.Length());
   }
 
-  ~SubWorker() { debugf(LOG_OBJECT, "In SUB destructor\n"); }
+  ~SubWorker() {
+    debugf(LOG_OBJECT, "In SUB destructor\n");
+    cleanupSD(pmqsd);
+  }
 
   void Execute() {
     Sus(hConn);

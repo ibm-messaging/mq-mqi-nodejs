@@ -72,3 +72,28 @@ void copySDfromC(Env env, Object jssd, PMQSD pmqsd) {
 
    return;
 };
+
+void cleanupSD(PMQSD pmqsd) {
+  if (pmqsd) {
+    if (pmqsd->ObjectString.VSPtr) {
+      mqnFree(pmqsd->ObjectString.VSPtr);
+      pmqsd->ObjectString.VSPtr = NULL;
+    }
+    if (pmqsd->SubName.VSPtr) {
+      mqnFree(pmqsd->SubName.VSPtr);
+      pmqsd->SubName.VSPtr = NULL;
+    }
+    if (pmqsd->SubUserData.VSPtr) {
+      mqnFree(pmqsd->SubUserData.VSPtr);
+      pmqsd->SubUserData.VSPtr = NULL;
+    }
+    if (pmqsd->SelectionString.VSPtr) {
+      mqnFree(pmqsd->SelectionString.VSPtr);
+      pmqsd->SelectionString.VSPtr = NULL;
+    }
+    if (pmqsd->ResObjectString.VSPtr) {
+      mqnFree(pmqsd->ResObjectString.VSPtr);
+      pmqsd->ResObjectString.VSPtr = NULL;
+    }
+  }
+}

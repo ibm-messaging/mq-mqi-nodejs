@@ -134,8 +134,15 @@ public:
   MQLONG mqcc;
   MQLONG mqrc;
   MQLONG callType;
-  unsigned char *buf;
-  int bodyLen;
+  unsigned char *buf = NULL;
+  int bodyLen = 0;
+
+  ~ReturnedData() {
+    if (buf) {
+      mqnFree(buf);
+      buf = NULL;
+    }
+  }
 };
 
 using Context = void; // Not going to use any
@@ -152,7 +159,7 @@ static mutex processMtx;
 
 // Free all ObjContexts that have been tombstoned and are no longer referenced
 // by any in-flight TSFN callback. Must only be called from the main (JS) thread.
-static void drainPendingFree() {
+void drainPendingFree() {
   processMtx.lock();
   vector<ObjContext *> toFree;
   toFree.swap(pendingFree);
@@ -329,6 +336,7 @@ void PreJsCB(Env env, Function callback, Context *context, ReturnedData *data) {
       // the ibmmq layer that in turn calls the real application callback
       if (data->mqcc == MQCC_OK) {
         b = BUC::New(env, data->buf, MQGMO_LENGTH_4 + MQMD_LENGTH_2 + data->bodyLen, BUCFinalize);
+        data->buf = NULL;
         debugf(LOG_DEBUG, "Calling the callback with buffer.");
         callback.Call({o, b});
         debugf(LOG_DEBUG, "Called the callback with buffer.");
@@ -567,6 +575,7 @@ Object GETASYNC(const CallbackInfo &info) {
 
   Env env = info.Env();
 
+  drainPendingFree();
   initTsfn(info);
 
   Function appCB; /* This is the callback as specified in the application */
@@ -707,6 +716,7 @@ Object GETDONE(const CallbackInfo &info) {
 
   Object result = Object::New(env);
   cleanupObjectContext(hConn, hObj, &CC, &RC, true);
+  drainPendingFree();
 
   // printf("!! IN SOME GETDONE PROCESSING\n");
 
@@ -741,6 +751,8 @@ Object CTL(const CallbackInfo &info) {
         setCBActive(hConn,false);
     }
   }
+
+  drainPendingFree();
 
   Object result = Object::New(env);
   result.Set("jsCc", Number::New(env, CC));

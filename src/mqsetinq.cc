@@ -134,6 +134,12 @@ Object INQ(const CallbackInfo &info) {
   if (charAttrs) {
     mqnFree(charAttrs);
   }
+  if (mqSelectors) {
+    mqnFree(mqSelectors);
+  }
+  if (intAttrValues) {
+    mqnFree(intAttrValues);
+  }
 
   return result;
 }
@@ -210,6 +216,12 @@ Object SET(const CallbackInfo &info) {
 
   if (charAttrs) {
     mqnFree(charAttrs);
+  }
+  if (mqSelectors) {
+    mqnFree(mqSelectors);
+  }
+  if (intAttrValues) {
+    mqnFree(intAttrValues);
   }
 
   Object result = Object::New(env);

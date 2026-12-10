@@ -63,3 +63,20 @@ void copyODfromC(Env env, Object jsod, PMQOD pmqod) {
   jsod.Set("ResObjectString",  getMQICharV(env,&pmqod->ResObjectString,true));
 
 }
+
+void cleanupOD(PMQOD pmqod) {
+  if (pmqod) {
+    if (pmqod->ObjectString.VSPtr) {
+      mqnFree(pmqod->ObjectString.VSPtr);
+      pmqod->ObjectString.VSPtr = NULL;
+    }
+    if (pmqod->SelectionString.VSPtr) {
+      mqnFree(pmqod->SelectionString.VSPtr);
+      pmqod->SelectionString.VSPtr = NULL;
+    }
+    if (pmqod->ResObjectString.VSPtr) {
+      mqnFree(pmqod->ResObjectString.VSPtr);
+      pmqod->ResObjectString.VSPtr = NULL;
+    }
+  }
+}
