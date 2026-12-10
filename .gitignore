@@ -37,6 +37,7 @@ samples/mykey.*
 
 # Binaries
 *.tgz
+*.tar.gz
 
 # Temporary files
 samples/typescript/*.js
